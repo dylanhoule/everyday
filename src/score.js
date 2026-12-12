@@ -40,6 +40,12 @@ export function habitDueOn(habit, goal, date) {
 // A task counts for its own date if it was finished by the end of the next day.
 const taskDoneFor = (t) => !!(t.done && t.doneDate && t.doneDate <= addDays(t.date, 1));
 
+// An archived goal takes its open tasks with it; finished ones from before stay as history.
+const taskLive = (idx, t) => {
+  const a = idx.goalById.get(t.goalId)?.archivedOn;
+  return !a || (t.done && t.date < a);
+};
+
 export function itemsOn(idx, date) {
   const items = [];
   for (const h of idx.habits) {
@@ -52,6 +58,7 @@ export function itemsOn(idx, date) {
     });
   }
   for (const t of idx.tasksByDate.get(date) ?? []) {
+    if (!taskLive(idx, t)) continue;
     items.push({
       kind: 'task', id: t.id, date, title: t.title, note: t.note, time: t.time,
       goal: idx.goalById.get(t.goalId) ?? null, done: taskDoneFor(t), amount: t.amount ?? 1, unit: t.unit, rec: t,
@@ -72,7 +79,7 @@ export function itemsOn(idx, date) {
 export function earlierItems(idx, today) {
   const yesterday = addDays(today, -1);
   const older = idx.tasks
-    .filter((t) => t.date < yesterday && (!t.done || (t.doneDate && t.doneDate >= yesterday)))
+    .filter((t) => taskLive(idx, t) && t.date < yesterday && (!t.done || (t.doneDate && t.doneDate >= yesterday)))
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((t) => ({ ...itemsOn(idx, t.date).find((i) => i.kind === 'task' && i.id === t.id), done: !!t.done }));
   return [...older, ...itemsOn(idx, yesterday)];

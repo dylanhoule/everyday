@@ -77,3 +77,13 @@ assert.deepStrictEqual(earlier.map((i) => [i.id, i.date, i.done]),
   [['o1', '2026-11-10', false], ['o2', '2026-11-10', true], ['e', '2026-11-18', true]]); // finished-today task shows checked so a mis-tap can be undone
 
 console.log('score.test.js: all assertions passed');
+
+{ // archived goal hides its open tasks
+  const idx = index([
+    { id: 'g', type: 'goal', name: 'G', createdAt: '2026-01-01', archivedOn: '2026-12-10' },
+    { id: 't1', type: 'task', goalId: 'g', title: 'a', date: '2026-12-11' },
+    { id: 't2', type: 'task', goalId: 'g', title: 'b', date: '2026-12-01' },
+  ]);
+  assert.deepStrictEqual(itemsOn(idx, '2026-12-11'), []);
+  assert.deepStrictEqual(earlierItems(idx, '2026-12-11'), []);
+}
